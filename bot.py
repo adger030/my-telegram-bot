@@ -571,6 +571,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         checkout_text = (
             f"✅ 下班打卡成功！\n"
+            f"姓名：{name}\n"
             f"日期：{today.month}月{today.day}日\n"
             f"班次：{shift_display}\n"
             f"签退时间：{now.strftime('%H:%M:%S')}"
@@ -667,6 +668,7 @@ async def shift_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     punch_date = pending["timestamp"]
     new_text = (
         f"✅ 上班打卡成功！\n"
+        f"姓名：{pending['name']}\n"
         f"日期：{punch_date.month}月{punch_date.day}日\n"
         f"班次：{shift_name}\n"
         f"签到时间：{punch_date.strftime('%H:%M:%S')}"
@@ -945,6 +947,7 @@ async def makeup_shift_callback(update: Update, context: ContextTypes.DEFAULT_TY
     makeup_date = data["date"]
     await query.edit_message_text(
         f"✅ 补卡成功！\n"
+        f"姓名：{data['name']}\n"
         f"日期：{makeup_date.month}月{makeup_date.day}日\n"
         f"班次：{shift_name}"
     )
