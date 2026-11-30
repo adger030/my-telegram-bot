@@ -65,7 +65,7 @@ def extract_keyword(text: str):
     return None
 
 # ===========================
-# 发送欢迎信息和操作指南
+# 发送欢迎信息和操作指南1
 # ===========================
 async def send_welcome(update_or_msg, name):
     welcome_text = (
