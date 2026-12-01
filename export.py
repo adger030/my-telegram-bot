@@ -35,6 +35,12 @@ def _late_minutes(ts_time, start_time) -> int:
     """打卡时间相对班次开始时间晚了多少分钟（环形计算，兼容跨天）"""
     return (_time_to_minutes(ts_time) - _time_to_minutes(start_time)) % 1440
 
+def _is_late(ts_time, start_time) -> bool:
+    """迟到判断：晚于班次开始时间满 1 分钟才算迟到（如 12:00 上班，12:01:00 起算迟到，12:00:59 不算）"""
+    t = ts_time.hour * 3600 + ts_time.minute * 60 + ts_time.second
+    s = start_time.hour * 3600 + start_time.minute * 60 + start_time.second
+    return t - s >= 60
+
 def _in_shift_window(ts_time, start_time, end_time, margin: int = 30) -> bool:
     """打卡时间是否落在【班次开始前margin分钟，班次结束后margin分钟】这个窗口内（环形计算，兼容跨天班次）"""
     t = _time_to_minutes(ts_time)
@@ -226,7 +232,7 @@ def export_excel(start_datetime: datetime, end_datetime: datetime):
                     ts_time = ts.time()
                     tags = []
 
-                    if keyword == "#上班打卡" and ts_time > start_time:
+                    if keyword == "#上班打卡" and _is_late(ts_time, start_time):
                         tags.append(_late_tag(ts_time, start_time))
                     elif keyword == "#下班打卡":
                         if shift_name == "I班":
@@ -248,7 +254,7 @@ def export_excel(start_datetime: datetime, end_datetime: datetime):
             slim_df = group_df[["name", "timestamp", "keyword", "shift", "remark"]].copy()
             slim_df.columns = ["姓名", "打卡时间", "关键词", "班次", "备注"]
 
-            slim_df["打卡时间"] = slim_df["打卡时间"].apply(lambda x: x.strftime("%H:%M:%S") if pd.notna(x) else "")
+            slim_df["打卡时间"] = slim_df["打卡时间"].apply(lambda x: x.strftime("%H:%M") if pd.notna(x) else "")
             slim_df["班次"] = slim_df["班次"].apply(format_shift)
 
             sheet_name = day[:31]
@@ -497,7 +503,7 @@ def export_user_excel(user_name: str, start_datetime: datetime, end_datetime: da
             ts_time = ts.time()
             tags = []
 
-            if keyword == "#上班打卡" and ts_time > start_time:
+            if keyword == "#上班打卡" and _is_late(ts_time, start_time):
                 tags.append(_late_tag(ts_time, start_time))
             elif keyword == "#下班打卡":
                 if shift_name == "I班":
@@ -565,7 +571,7 @@ def export_user_excel(user_name: str, start_datetime: datetime, end_datetime: da
     slim_df = df[["日期", "name", "timestamp", "keyword", "shift", "remark"]].copy()
     slim_df.columns = ["日期", "姓名", "打卡时间", "关键词", "班次", "备注"]
 
-    slim_df["打卡时间"] = slim_df["打卡时间"].apply(lambda x: x.strftime("%H:%M:%S") if pd.notna(x) else "")
+    slim_df["打卡时间"] = slim_df["打卡时间"].apply(lambda x: x.strftime("%H:%M") if pd.notna(x) else "")
     slim_df["班次"] = slim_df["班次"].apply(format_shift)
 
     keyword_order = {"#上班打卡": 0, "#下班打卡": 1, None: 2}
