@@ -17,6 +17,13 @@ def _time_to_minutes(t) -> int:
     return t.hour * 60 + t.minute
 
 
+def _is_late(ts_time, start_time) -> bool:
+    """迟到判断：晚于班次开始时间满 1 分钟才算迟到（如 12:00 上班，12:01:00 起算迟到，12:00:59 不算）"""
+    t = ts_time.hour * 3600 + ts_time.minute * 60 + ts_time.second
+    s = start_time.hour * 3600 + start_time.minute * 60 + start_time.second
+    return t - s >= 60
+
+
 def _in_shift_window(ts_time, start_time, end_time, margin: int = 30) -> bool:
     """打卡时间是否落在【班次开始前margin分钟，班次结束后margin分钟】这个窗口内（环形计算，兼容跨天班次）"""
     t = _time_to_minutes(ts_time)
@@ -171,7 +178,7 @@ async def build_and_send_logs(update, context, logs, target_name, key="mylogs", 
         if has_up:
             if shift_name in get_shift_times_short():
                 start_time, _ = get_shift_times_short()[shift_name]
-                if kw_map["#上班打卡"].time() > start_time:
+                if _is_late(kw_map["#上班打卡"].time(), start_time):
                     total_abnormal += 1
                 else:
                     total_complete += 1
@@ -238,7 +245,7 @@ async def build_and_send_logs(update, context, logs, target_name, key="mylogs", 
 
 
 # ===========================
-# 通用发送分页内容（带秒）
+# 通用发送分页内容（时分）
 # ===========================
 async def send_logs_page(update, context, key="mylogs"):
     data = context.user_data.get(f"{key}_pages")
@@ -279,7 +286,7 @@ async def send_logs_page(update, context, key="mylogs"):
         checkin_abnormal = checkout_abnormal = False
         if has_up and shift_name in get_shift_times_short():
             start_time, end_time = get_shift_times_short()[shift_name]
-            if kw_map["#上班打卡"].time() > start_time:
+            if _is_late(kw_map["#上班打卡"].time(), start_time):
                 has_late = True
             if not _in_shift_window(kw_map["#上班打卡"].time(), start_time, end_time):
                 checkin_abnormal = True
@@ -299,7 +306,7 @@ async def send_logs_page(update, context, key="mylogs"):
         reply += f"{idx}. {day.strftime('%m月%d日')} - {weekday_str} - {shift_name}\n"
 
         if has_up:
-            reply += f"   └─ #上班打卡：{kw_map['#上班打卡'].strftime('%H:%M:%S')}"
+            reply += f"   └─ #上班打卡：{kw_map['#上班打卡'].strftime('%H:%M')}"
             if is_makeup:
                 reply += " - 补卡 🔴"
             if has_late:
@@ -313,7 +320,7 @@ async def send_logs_page(update, context, key="mylogs"):
         if has_down:
             down_ts = kw_map["#下班打卡"]
             next_day = down_ts.date() > day
-            reply += f"   └─ #下班打卡：{down_ts.strftime('%H:%M:%S')}{'（次日）' if next_day else ''}"
+            reply += f"   └─ #下班打卡：{down_ts.strftime('%H:%M')}{'（次日）' if next_day else ''}"
             if has_early:
                 reply += " - 早退 🔴"
             if checkout_abnormal:
