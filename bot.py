@@ -65,7 +65,7 @@ def extract_keyword(text: str):
     return None
 
 # ===========================
-# 发送欢迎信息和操作指南1
+# 发送欢迎信息和操作指南
 # ===========================
 async def send_welcome(update_or_msg, name):
     welcome_text = (
@@ -226,7 +226,7 @@ def get_checkin_status(shift_short, punch_dt, ref_date=None):
     返回 None 表示正常（提前或准时）；否则返回异常描述文字。
     规则：
       - 打卡时间不在 [班次开始前30分钟, 班次结束后30分钟] 窗口内 → 严重异常
-      - 打卡时间在 班次开始时间 之后，但迟到 <15 分钟 → “迟到<15分钟”
+      - 打卡时间达到 班次开始时间+1分钟 后（如12:00上班，12:01起），迟到 <15 分钟 → “迟到<15分钟”
       - 迟到 ≥15 分钟（仍在窗口内）→ “迟到≥15分钟”
     """
     shift_start, shift_end = _combine_shift_start_end(
@@ -238,8 +238,9 @@ def get_checkin_status(shift_short, punch_dt, ref_date=None):
     if punch_dt < window_start or punch_dt > window_end:
         return "打卡时间不在班次开始前30分钟内"
 
-    if punch_dt <= shift_start:
-        return None  # 提前或准时打卡，正常
+    # 宽限1分钟：上班时间 12:00，则 12:00:59 之前都算正常，12:01 起才算迟到
+    if punch_dt < shift_start + timedelta(minutes=1):
+        return None  # 提前、准时或1分钟内，正常
 
     late_minutes = (punch_dt - shift_start).total_seconds() / 60
     if late_minutes < 15:
@@ -574,7 +575,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"姓名：{name}\n"
             f"日期：{today.month}月{today.day}日\n"
             f"班次：{shift_display}\n"
-            f"签退时间：{now.strftime('%H:%M:%S')}"
+            f"签退时间：{now.strftime('%H:%M')}"
         )
         if checkout_status:
             checkout_text += f"\n签退异常：{checkout_status}"
@@ -671,7 +672,7 @@ async def shift_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"姓名：{pending['name']}\n"
         f"日期：{punch_date.month}月{punch_date.day}日\n"
         f"班次：{shift_name}\n"
-        f"签到时间：{punch_date.strftime('%H:%M:%S')}"
+        f"签到时间：{punch_date.strftime('%H:%M')}"
     )
     if checkin_status:
         new_text += f"\n签到异常：{checkin_status}"
@@ -1089,7 +1090,7 @@ async def send_custom_report(bot, start_dt, end_dt, title=None):
 
     # 标题自动生成
     if title is None:
-        title = f"{start_dt.strftime('%Y-%m-%d %H:%M:%S')} ~ {end_dt.strftime('%Y-%m-%d %H:%M:%S')} 报表"
+        title = f"{start_dt.strftime('%Y-%m-%d %H:%M')} ~ {end_dt.strftime('%Y-%m-%d %H:%M')} 报表"
 
     now = datetime.now(BEIJING_TZ)
 
@@ -1102,7 +1103,7 @@ async def send_custom_report(bot, start_dt, end_dt, title=None):
             await bot.send_document(
                 chat_id=admin_id,
                 document=open(excel_path, "rb"),
-                caption=f"📊 {title}\n生成时间：{now.strftime('%Y-%m-%d %H:%M:%S')}"
+                caption=f"📊 {title}\n生成时间：{now.strftime('%Y-%m-%d %H:%M')}"
             )
             logger.info(f"✅ 已发送 {title} 给管理员 {admin_id}")
         except Exception as e:
