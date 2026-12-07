@@ -575,7 +575,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"姓名：{name}\n"
             f"日期：{today.month}月{today.day}日\n"
             f"班次：{shift_display}\n"
-            f"签退时间：{now.strftime('%H:%M')}"
+            f"签退时间：{now.strftime('%H:%M')}{' （次日）' if now.date() > today else ''}"
         )
         if checkout_status:
             checkout_text += f"\n签退异常：{checkout_status}"
