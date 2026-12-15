@@ -44,6 +44,10 @@ CHECKIN_QUOTES = [
     "☀️ 每一份努力都不会白费，加油！",
 ]
 
+# 固定安慰语（补卡 / 考勤异常时使用）
+MAKEUP_COMFORT = "🤗 没关系，补上就好，下次记得准时打卡哦～"
+ABNORMAL_COMFORT = "🤗 偶尔出点小状况很正常，下次注意就好，加油！"
+
 CHECKOUT_QUOTES = [
     "🎉 辛苦啦，今天也很棒！",
     "🌙 好好休息，明天继续加油！",
@@ -605,7 +609,9 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         if checkout_status:
             checkout_text += f"\n签退异常：{checkout_status}"
-        checkout_text += f"\n\n{random.choice(CHECKOUT_QUOTES)}"
+            checkout_text += f"\n\n{ABNORMAL_COMFORT}"
+        else:
+            checkout_text += f"\n\n{random.choice(CHECKOUT_QUOTES)}"
 
         sent_msg = await msg.reply_text(
             checkout_text,
@@ -703,7 +709,9 @@ async def shift_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     if checkin_status:
         new_text += f"\n签到异常：{checkin_status}"
-    new_text += f"\n\n{random.choice(CHECKIN_QUOTES)}"
+        new_text += f"\n\n{ABNORMAL_COMFORT}"
+    else:
+        new_text += f"\n\n{random.choice(CHECKIN_QUOTES)}"
 
     # 暂存本次打卡记录信息，供“取消打卡”按钮回调时定位要删除的记录
     checkin_id = str(uuid.uuid4())
@@ -978,7 +986,8 @@ async def makeup_shift_callback(update: Update, context: ContextTypes.DEFAULT_TY
         f"✅ 补卡成功！\n"
         f"姓名：{data['name']}\n"
         f"日期：{makeup_date.month}月{makeup_date.day}日\n"
-        f"班次：{shift_name}"
+        f"班次：{shift_name}\n\n"
+        f"{MAKEUP_COMFORT}"
     )
     pending_makeups.pop(pending_id, None)
 
